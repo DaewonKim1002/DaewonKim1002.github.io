@@ -1,0 +1,18 @@
+title: Daewon Kim
+# Home page bio. Each list item becomes one paragraph.
+bio:
+  - "Write a short introduction here (_config.yml → bio)."
+# Profile photo, e.g. /images/profile.jpg. Leave empty to hide it.
+avatar: /images/profile.png
+# Home "News" list, newest first. HTML such as <strong> is allowed.
+news:
+  - date: Nov 2026
+    text: "Admitted to the integrated M.S./Ph.D. program at the <strong>Graduate School of AI, Seoul National University</strong>."
+# Header nav links.
+nav:
+  - title: Posts
+    url: /#posts
+
+timezone: Asia/Seoul
+permalink: /:year/:month/:day/:title/
+exclude: [editor, README.md]

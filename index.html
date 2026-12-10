@@ -1,0 +1,28 @@
+---
+layout: default
+---
+<div id="container">
+  {% if site.avatar != "" %}<img src="{{ site.avatar | relative_url }}" class="profile-pic" alt="{{ site.title }}">{% endif %}
+  <div id="aboutme">
+    {% for line in site.bio %}<p>{{ line }}</p>{% endfor %}
+  </div>
+</div>
+
+{% if site.news.size > 0 %}
+<h2 id="news">News</h2>
+<ul>
+  {% for item in site.news %}<li>({{ item.date }}) {{ item.text }}</li>{% endfor %}
+</ul>
+{% endif %}
+
+<h2 id="posts">Posts</h2>
+{% assign years = site.posts | group_by_exp: "p", "p.date | date: '%Y'" %}
+{% for year in years %}
+<h4>{{ year.name }}</h4>
+<ul class="post-list">
+  {% for post in year.items %}
+  <li><span class="post-date">({{ post.date | date: "%b %d" }})</span> <a href="{{ post.url | relative_url }}">{{ post.title }}</a></li>
+  {% endfor %}
+</ul>
+{% endfor %}
+{% if site.posts.size == 0 %}<p class="post-meta">아직 글이 없습니다.</p>{% endif %}
