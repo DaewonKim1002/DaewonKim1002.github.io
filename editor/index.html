@@ -14,6 +14,8 @@
   .top { padding: 2rem 3rem 0; }
   #title { width: 100%; border: 0; outline: 0; font-size: 2.75rem; font-weight: 700; color: #212529; padding: 0; }
   .bar { width: 4rem; height: 6px; background: #495057; margin: 1.5rem 0 1rem; border-radius: 1px; }
+  #series { width: 100%; border: 0; outline: 0; font-size: 1.125rem; color: #12b886; padding: 0; margin-bottom: 1.25rem; }
+  #series::placeholder { color: #adb5bd; }
   #body { flex: 1; width: 100%; border: 0; outline: 0; resize: none; padding: 0 3rem 2rem; font: 1.125rem/1.6 Menlo, Consolas, "Apple SD Gothic Neo", monospace; color: #212529; }
   #body.drag { background: #f1f3f5; }
   .footer { display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; min-height: 4rem; box-shadow: rgba(0,0,0,.1) 0 0 8px; }
@@ -36,6 +38,8 @@
   <div class="top">
     <input id="title" placeholder="제목을 입력하세요" autocomplete="off">
     <div class="bar"></div>
+    <input id="series" list="series-list" placeholder="시리즈 (선택, 기존 시리즈 이름이 자동완성됩니다)" autocomplete="off">
+    <datalist id="series-list"></datalist>
   </div>
   <textarea id="body" placeholder="당신의 이야기를 적어보세요... (이미지는 붙여넣기 또는 드래그)"></textarea>
   <div class="footer">
@@ -47,11 +51,12 @@
 </section>
 <section class="preview">
   <h1 class="post-title" id="ptitle"></h1>
+  <p class="post-series-label" id="pseries"></p>
   <div class="post-content" id="pbody"></div>
 </section>
 <script>
 const $ = (id) => document.getElementById(id);
-const title = $('title'), body = $('body'), posts = $('posts'), status = $('status');
+const title = $('title'), series = $('series'), body = $('body'), posts = $('posts'), status = $('status');
 let current = { id: '', status: 'new' };
 let dirty = false;
 let busy = false;
@@ -59,6 +64,7 @@ const LABEL = { draft: '임시', local: '미출간', modified: '수정됨', publ
 
 function render() {
   $('ptitle').textContent = title.value;
+  $('pseries').textContent = series.value.trim();
   $('pbody').innerHTML = marked.parse(body.value);
 }
 function setStatus(msg) { status.textContent = msg; }
@@ -68,6 +74,7 @@ function setCurrent(id, st) {
 }
 function changed() { dirty = true; setStatus('저장되지 않음'); render(); }
 title.addEventListener('input', changed);
+series.addEventListener('input', changed);
 body.addEventListener('input', changed);
 window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
 
@@ -84,17 +91,20 @@ async function loadList(selected = '') {
   posts.innerHTML = '<option value="">새 글</option>' +
     list.map((p) => `<option value="${esc(p.id)}">[${LABEL[p.status]}] ${esc(p.title)}</option>`).join('');
   posts.value = selected;
+  const names = [...new Set(list.map((p) => p.series).filter(Boolean))];
+  $('series-list').innerHTML = names.map((n) => `<option value="${esc(n)}">`).join('');
 }
 
 posts.addEventListener('change', async () => {
   if (dirty && !confirm('저장하지 않은 내용이 사라집니다. 계속할까요?')) { posts.value = current.id; return; }
   if (!posts.value) {
     setCurrent('', 'new');
-    title.value = body.value = '';
+    title.value = series.value = body.value = '';
   } else {
     const p = await api('/api/posts/' + encodeURIComponent(posts.value));
     setCurrent(p.id, p.status);
     title.value = p.title;
+    series.value = p.series || '';
     body.value = p.body;
   }
   dirty = false; setStatus(current.id ? LABEL[current.status] : ''); render();
@@ -111,7 +121,7 @@ async function send(kind) {
     const r = await api('/api/' + kind, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: current.id, title: title.value, body: body.value }),
+      body: JSON.stringify({ id: current.id, title: title.value, series: series.value, body: body.value }),
     });
     setCurrent(r.id, r.status);
     dirty = false;

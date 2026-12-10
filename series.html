@@ -1,0 +1,16 @@
+---
+layout: default
+title: Series
+---
+<h1 class="post-title">Series</h1>
+{% assign groups = site.posts | where_exp: "p", "p.series" | group_by: "series" %}
+{% for g in groups %}
+{% assign items = g.items | sort: "date" %}
+<h2 id="{{ g.name | slugify }}">{{ g.name }} <span class="post-meta">· {{ items.size }}개의 글</span></h2>
+<ol class="series-list">
+  {% for p in items %}
+  <li><a href="{{ p.url | relative_url }}">{{ p.title }}</a> <span class="post-date">({{ p.date | date: "%b %d, %Y" }})</span></li>
+  {% endfor %}
+</ol>
+{% endfor %}
+{% if groups.size == 0 %}<p class="post-meta">아직 시리즈가 없습니다.</p>{% endif %}

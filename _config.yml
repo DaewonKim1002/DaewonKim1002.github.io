@@ -17,6 +17,8 @@ nav:
     url: /cv/
   - title: Posts
     url: /#posts
+  - title: Series
+    url: /series/
 
 timezone: Asia/Seoul
 permalink: /:year/:month/:day/:title/

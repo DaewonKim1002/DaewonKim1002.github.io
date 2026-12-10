@@ -4,6 +4,29 @@ layout: default
 <article class="post">
   <h1 class="post-title">{{ page.title }}</h1>
   <p class="post-meta">{{ page.date | date: "%Y. %m. %d" }}</p>
+
+  {% if page.series %}
+  {% assign series_posts = site.posts | where: "series", page.series | sort: "date" %}
+  {% for p in series_posts %}{% if p.url == page.url %}{% assign idx = forloop.index %}{% endif %}{% endfor %}
+  <div class="series-box">
+    <h2 class="series-name"><a href="{{ '/series/' | relative_url }}#{{ page.series | slugify }}">{{ page.series }}</a></h2>
+    <details>
+      <summary>목록 보기</summary>
+      <ol>
+        {% for p in series_posts %}
+        <li{% if p.url == page.url %} class="current"{% endif %}><a href="{{ p.url | relative_url }}">{{ p.title }}</a></li>
+        {% endfor %}
+      </ol>
+    </details>
+    <div class="series-nav">
+      <span>{{ idx }}/{{ series_posts.size }}</span>
+      {% assign prev_i = idx | minus: 2 %}
+      {% if idx > 1 %}<a href="{{ series_posts[prev_i].url | relative_url }}" title="이전 글">‹</a>{% else %}<span class="disabled">‹</span>{% endif %}
+      {% if idx < series_posts.size %}<a href="{{ series_posts[idx].url | relative_url }}" title="다음 글">›</a>{% else %}<span class="disabled">›</span>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+
   <div class="post-content">
     {{ content }}
   </div>

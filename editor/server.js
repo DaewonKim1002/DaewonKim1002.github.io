@@ -46,9 +46,8 @@ function parsePost(text) {
     const i = line.indexOf(':');
     if (i > 0) fm[line.slice(0, i).trim()] = line.slice(i + 1).trim();
   }
-  let title = fm.title || '';
-  if (title.startsWith('"')) try { title = JSON.parse(title); } catch {}
-  return { title, date: fm.date || '', body: m ? text.slice(m[0].length) : text };
+  const unquote = (v = '') => { if (v.startsWith('"')) try { return JSON.parse(v); } catch {} return v; };
+  return { title: unquote(fm.title), series: unquote(fm.series), date: fm.date || '', body: m ? text.slice(m[0].length) : text };
 }
 
 function readPost(id) {
@@ -57,9 +56,10 @@ function readPost(id) {
 }
 
 // Writes newId and removes oldId when the title (and so the file name) changed.
-function writePost(newId, oldId, title, date, body) {
+function writePost(newId, oldId, { title, series, body }, date) {
   if (newId !== oldId && fs.existsSync(abs(newId))) throw new HttpError(409, `같은 제목의 글이 이미 있습니다: ${newId}`);
-  const front = ['---', 'layout: post', `title: ${JSON.stringify(title)}`, ...(date ? [`date: ${date}`] : []), '---'];
+  const front = ['---', 'layout: post', `title: ${JSON.stringify(title)}`,
+    ...(series ? [`series: ${JSON.stringify(series)}`] : []), ...(date ? [`date: ${date}`] : []), '---'];
   fs.writeFileSync(abs(newId), `${front.join('\n')}\n\n${body.replace(/^\n+/, '')}`);
   if (oldId && oldId !== newId && POST_ID.test(oldId)) fs.rmSync(abs(oldId), { force: true });
 }
@@ -91,37 +91,39 @@ function postUrl(id) {
   return `${site}/${m[1]}/${m[2]}/${m[3]}/${encodeURIComponent(m[4])}/`;
 }
 
-function checkInput({ title, body }) {
+function checkInput({ id, title, series = '', body }) {
   if (typeof title !== 'string' || !title.trim()) throw new HttpError(400, '제목을 입력해주세요.');
   if (typeof body !== 'string') throw new HttpError(400, '본문이 없습니다.');
+  if (typeof series !== 'string' || series.length > 100) throw new HttpError(400, '시리즈 이름이 올바르지 않습니다.');
+  if (id && !POST_ID.test(id)) throw new HttpError(400, '잘못된 글 경로입니다.');
+  return { title: title.trim(), series: series.trim(), body };
 }
 
 // 임시저장: a draft stays in _drafts/; a published post is saved in place but not pushed.
-async function save({ id, title, body }) {
-  checkInput({ title, body });
-  if (id && !POST_ID.test(id)) throw new HttpError(400, '잘못된 글 경로입니다.');
-  title = title.trim();
+async function save(input) {
+  const post = checkInput(input);
+  const { id } = input;
   let newId;
   if (isPublishedId(id)) {
     const { date } = readPost(id);
-    newId = `_posts/${date.slice(0, 10)}-${slugify(title)}.md`;
-    writePost(newId, id, title, date, body);
+    newId = `_posts/${date.slice(0, 10)}-${slugify(post.title)}.md`;
+    writePost(newId, id, post, date);
   } else {
-    newId = `_drafts/${slugify(title)}.md`;
-    writePost(newId, id, title, '', body);
+    newId = `_drafts/${slugify(post.title)}.md`;
+    writePost(newId, id, post, '');
   }
   return { id: newId, status: await statusOf(newId) };
 }
 
 // 출간하기: write to _posts/, commit the post and the images it uses, then push.
-async function publish({ id, title, body }) {
-  checkInput({ title, body });
-  if (id && !POST_ID.test(id)) throw new HttpError(400, '잘못된 글 경로입니다.');
-  title = title.trim();
+async function publish(input) {
+  const post = checkInput(input);
+  const { id } = input;
+  const { title, body } = post;
   const wasPublished = isPublishedId(id) && (await statusOf(id)) !== 'local';
   const date = (isPublishedId(id) && readPost(id).date) || nowStamp();
   const newId = `_posts/${date.slice(0, 10)}-${slugify(title)}.md`;
-  writePost(newId, id, title, date, body);
+  writePost(newId, id, post, date);
 
   const images = [...new Set([...body.matchAll(/\/images\/([\w.-]+)/g)].map((m) => `images/${m[1]}`))]
     .filter((p) => fs.existsSync(abs(p)));
@@ -148,7 +150,10 @@ async function listPosts() {
     ...fs.readdirSync(abs('_drafts')).map((f) => `_drafts/${f}`),
     ...fs.readdirSync(abs('_posts')).sort().reverse().map((f) => `_posts/${f}`),
   ].filter((id) => POST_ID.test(id));
-  return Promise.all(ids.map(async (id) => ({ id, title: readPost(id).title || id, status: await statusOf(id, statuses) })));
+  return Promise.all(ids.map(async (id) => {
+    const { title, series } = readPost(id);
+    return { id, title: title || id, series, status: await statusOf(id, statuses) };
+  }));
 }
 
 function readBody(req, limit) {

@@ -24,6 +24,7 @@ Node.js is required; there is nothing to install.
 | **다시 출간하기** | Shown for published posts. Commits and pushes your edits; a title change renames the post. |
 
 - Open an existing post from the bottom-left menu. Its label shows the status: `[임시]` draft, `[수정됨]` saved but not pushed, `[출간됨]` live.
+- **Series**: type a series name under the title (existing names autocomplete). Posts in a series are ordered by date. Each one shows a Velog-style series box with the post list and previous/next buttons, and `/series/` lists every series.
 - To add an image, paste it (`Cmd/Ctrl + V`) or drag it into the editor. It is saved as `images/YYYY-MM-DD-<random>.png` and is committed only when a post that uses it is published.
 - If the push fails (for example, when you are offline), the commit stays local. Clicking 다시 출간하기 pushes it again.
 - Math: write `$$ ... $$` in posts and MathJax renders it on the site. The editor preview does not render math.
@@ -39,6 +40,7 @@ Node.js is required; there is nothing to install.
 _config.yml        site settings
 _layouts/          default.html (header and footer), post.html
 index.html         home page: profile, bio and post list
+series.html        series index page
 assets/main.css    site styles
 _drafts/           drafts (local only, git-ignored)
 _posts/            published posts (written by the editor)
