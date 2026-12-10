@@ -9,7 +9,7 @@ This repo provides two systems:
 1. **Local editor (writing)**: write posts locally the way you would on Velog, with Markdown on the left and a live preview on the right. Pasting or dragging an image saves it to `images/` and embeds it in the post immediately.
 2. **Public site (reading)**: GitHub Pages builds the posts with Jekyll. The design follows the minimal academic style of [sanghacklee.me](https://www.sanghacklee.me): a dark top bar, a profile and bio, and a post list grouped by year.
 
-## 2. Writing a post
+## 2. Writing and publishing
 
 ```bash
 node editor/server.js      # then open http://localhost:3000
@@ -17,40 +17,31 @@ node editor/server.js      # then open http://localhost:3000
 
 Node.js is required; there is nothing to install.
 
-| Action | How |
+| Button | What it does |
 | --- | --- |
-| New post | Choose "새 글" in the bottom-left menu |
-| Edit a post | Choose its title in the bottom-left menu |
-| Save | Click "저장하기" or press `Cmd/Ctrl + S` |
-| Add an image | Paste it (`Cmd/Ctrl + V`) or drag it into the editor |
+| **임시저장** (`Cmd/Ctrl + S`) | Saves locally only. New posts go to `_drafts/`, which git ignores. |
+| **출간하기** | Moves the post to `_posts/`, then commits the post and its images and pushes. The site updates 1–2 minutes later. |
+| **다시 출간하기** | Shown for published posts. Commits and pushes your edits; a title change renames the post. |
 
-- A post is saved as `_posts/YYYY-MM-DD-<title-slug>.md`. Changing the title renames the file.
-- An image is saved as `images/YYYY-MM-DD-<random>.png` and inserted as `![](/images/...)`.
-- Math: write `$$ ... $$` in posts and MathJax renders it on the public site. The editor preview does not render math.
+- Open an existing post from the bottom-left menu. Its label shows the status: `[임시]` draft, `[수정됨]` saved but not pushed, `[출간됨]` live.
+- To add an image, paste it (`Cmd/Ctrl + V`) or drag it into the editor. It is saved as `images/YYYY-MM-DD-<random>.png` and is committed only when a post that uses it is published.
+- If the push fails (for example, when you are offline), the commit stays local. Clicking 다시 출간하기 pushes it again.
+- Math: write `$$ ... $$` in posts and MathJax renders it on the site. The editor preview does not render math.
 
-## 3. Publishing
-
-```bash
-git add _posts images
-git commit -m "post: <title>"
-git push
-```
-
-GitHub Pages rebuilds the site a minute or two after the push. In the repo, under **Settings → Pages**, set **Source** to *Deploy from a branch* (`main`, `/ (root)`).
-
-## 4. Customizing
+## 3. Customizing
 
 - `_config.yml`: site title, home bio (`bio`), profile photo (`avatar`), home News list (`news`) and header links (`nav`).
 - `assets/main.css`: all site styles. The editor preview uses the same file.
 
-## 5. Layout
+## 4. Layout
 
 ```
 _config.yml        site settings
 _layouts/          default.html (header and footer), post.html
 index.html         home page: profile, bio and post list
 assets/main.css    site styles
-_posts/            posts (written by the editor)
+_drafts/           drafts (local only, git-ignored)
+_posts/            published posts (written by the editor)
 images/            images (written by the editor)
 editor/            local editor (server.js and index.html); not published
 ```

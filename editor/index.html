@@ -16,9 +16,11 @@
   .bar { width: 4rem; height: 6px; background: #495057; margin: 1.5rem 0 1rem; border-radius: 1px; }
   #body { flex: 1; width: 100%; border: 0; outline: 0; resize: none; padding: 0 3rem 2rem; font: 1.125rem/1.6 Menlo, Consolas, "Apple SD Gothic Neo", monospace; color: #212529; }
   #body.drag { background: #f1f3f5; }
-  .footer { display: flex; align-items: center; gap: .75rem; padding: 0 1rem; height: 4rem; box-shadow: rgba(0,0,0,.1) 0 0 8px; }
+  .footer { display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; min-height: 4rem; box-shadow: rgba(0,0,0,.1) 0 0 8px; }
   .footer select { max-width: 40%; padding: .4rem; border: 1px solid #dee2e6; border-radius: 4px; background: #fff; }
-  #status { flex: 1; color: #868e96; font-size: .9rem; }
+  #status { flex: 1; min-width: 0; overflow-wrap: anywhere; color: #868e96; font-size: .9rem; }
+  .footer button { flex-shrink: 0; }
+  button:disabled { opacity: .5; cursor: default; }
   button { border: 0; border-radius: 4px; padding: .5rem 1.25rem; font-size: 1rem; font-weight: 700; cursor: pointer; }
   .ghost { background: transparent; color: #495057; }
   .ghost:hover { background: #f1f3f5; }
@@ -39,7 +41,8 @@
   <div class="footer">
     <select id="posts"><option value="">새 글</option></select>
     <span id="status"></span>
-    <button class="primary" id="save" title="Cmd/Ctrl + S">저장하기</button>
+    <button class="ghost" id="save" title="로컬에만 저장 (Cmd/Ctrl + S)">임시저장</button>
+    <button class="primary" id="publish" title="commit + push로 사이트에 올리기">출간하기</button>
   </div>
 </section>
 <section class="preview">
@@ -49,14 +52,20 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const title = $('title'), body = $('body'), posts = $('posts'), status = $('status');
-let current = { file: '', date: '' };
+let current = { id: '', status: 'new' };
 let dirty = false;
+let busy = false;
+const LABEL = { draft: '임시', local: '미출간', modified: '수정됨', published: '출간됨' };
 
 function render() {
   $('ptitle').textContent = title.value;
   $('pbody').innerHTML = marked.parse(body.value);
 }
 function setStatus(msg) { status.textContent = msg; }
+function setCurrent(id, st) {
+  current = { id, status: st };
+  $('publish').textContent = ['published', 'modified'].includes(st) ? '다시 출간하기' : '출간하기';
+}
 function changed() { dirty = true; setStatus('저장되지 않음'); render(); }
 title.addEventListener('input', changed);
 body.addEventListener('input', changed);
@@ -65,47 +74,65 @@ window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); 
 async function api(url, opts) {
   const res = await fetch(url, opts);
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || res.statusText);
+  if (!res.ok) throw Object.assign(new Error(data.error || res.statusText), { id: data.id });
   return data;
 }
+const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 async function loadList(selected = '') {
   const list = await api('/api/posts');
   posts.innerHTML = '<option value="">새 글</option>' +
-    list.map((p) => `<option value="${p.file}">${p.title.replace(/</g, '&lt;')}</option>`).join('');
+    list.map((p) => `<option value="${esc(p.id)}">[${LABEL[p.status]}] ${esc(p.title)}</option>`).join('');
   posts.value = selected;
 }
 
 posts.addEventListener('change', async () => {
-  if (dirty && !confirm('저장하지 않은 내용이 사라집니다. 계속할까요?')) { posts.value = current.file; return; }
+  if (dirty && !confirm('저장하지 않은 내용이 사라집니다. 계속할까요?')) { posts.value = current.id; return; }
   if (!posts.value) {
-    current = { file: '', date: '' };
+    setCurrent('', 'new');
     title.value = body.value = '';
   } else {
     const p = await api('/api/posts/' + encodeURIComponent(posts.value));
-    current = { file: p.file, date: p.date };
+    setCurrent(p.id, p.status);
     title.value = p.title;
     body.value = p.body;
   }
-  dirty = false; setStatus(''); render();
+  dirty = false; setStatus(current.id ? LABEL[current.status] : ''); render();
 });
 
-async function save() {
+async function send(kind) {
+  if (busy) return;
+  if (body.value.includes('![업로드 중')) return setStatus('이미지 업로드가 끝난 뒤 다시 시도해주세요.');
+  if (kind === 'publish' && !confirm(`"${title.value.trim()}" 글을 공개 사이트에 ${$('publish').textContent.replace('하기', '')}할까요?`)) return;
+  busy = true;
+  document.querySelectorAll('.footer button').forEach((b) => (b.disabled = true));
+  setStatus(kind === 'publish' ? '출간 중... (commit + push)' : '저장 중...');
   try {
-    const r = await api('/api/posts', {
+    const r = await api('/api/' + kind, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: title.value, body: body.value, date: current.date, file: current.file }),
+      body: JSON.stringify({ id: current.id, title: title.value, body: body.value }),
     });
-    current = { file: r.file, date: r.date };
+    setCurrent(r.id, r.status);
     dirty = false;
-    await loadList(r.file);
-    setStatus(`저장됨 · _posts/${r.file}`);
-  } catch (e) { setStatus('저장 실패: ' + e.message); }
+    await loadList(r.id);
+    if (kind === 'publish') {
+      status.innerHTML = `출간됨 · 1~2분 뒤 사이트에 반영됩니다 · <a href="${esc(r.url)}" target="_blank">글 보기 ↗</a>`;
+    } else {
+      setStatus(`임시저장됨 · ${r.id}` + (r.status === 'draft' ? '' : ' (사이트에는 아직 반영 안 됨)'));
+    }
+  } catch (e) {
+    if (e.id) { setCurrent(e.id, 'modified'); dirty = false; await loadList(e.id); }
+    setStatus((kind === 'publish' ? '출간 실패: ' : '저장 실패: ') + e.message);
+  } finally {
+    busy = false;
+    document.querySelectorAll('.footer button').forEach((b) => (b.disabled = false));
+  }
 }
-$('save').addEventListener('click', save);
+$('save').addEventListener('click', () => send('save'));
+$('publish').addEventListener('click', () => send('publish'));
 document.addEventListener('keydown', (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); save(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); send('save'); }
 });
 
 async function upload(file) {
