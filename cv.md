@@ -6,7 +6,7 @@ title: CV
 
 ## Research Interests
 
-Causal inference, algorithmic game theory, and decision-making.
+Causal inference, algorithmic game theory, and decision-making, with broader interests in causal discovery, causal bandits, and causal game theory.
 
 ## Education
 
