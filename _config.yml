@@ -2,7 +2,7 @@ title: Daewon Kim
 # Home page bio. Each list item becomes one paragraph.
 bio:
   - "I am an undergraduate in Economics and Computer Science at Sogang University, and an incoming integrated M.S./Ph.D. student at the Graduate School of AI, Seoul National University (Mar. 2027)."
-  - "My research interests are causal inference and sequential decision-making, with a current focus on permutation-based causal discovery and broader interests in causal bandits and causal reinforcement learning."
+  - "My research interests are causal inference, algorithmic game theory, and decision-making."
   - "[<a href=\"/cv/\">CV</a>] [<a href=\"https://github.com/HansDavidKim\">GitHub</a>]"
 # Profile photo, e.g. /images/profile.jpg. Leave empty to hide it.
 avatar: /images/profile.png

@@ -6,7 +6,7 @@ title: CV
 
 ## Research Interests
 
-Causal inference and sequential decision-making, with a current focus on permutation-based causal discovery and broader interests in causal bandits and causal reinforcement learning.
+Causal inference, algorithmic game theory, and decision-making.
 
 ## Education
 
