@@ -55,6 +55,8 @@ table { border-collapse: collapse; margin-bottom: 15px; }
 th, td { border: 1px solid #e8e8e8; padding: 6px 12px; }
 hr { border: 0; border-top: 1px solid #e8e8e8; margin: 30px 0; }
 
+.cv-date { float: right; color: #828282; font-size: 15.75px; margin-left: 15px; }
+
 .site-footer { border-top: 1px solid #e8e8e8; padding: 30px 0; color: #828282; font-size: 15.75px; }
 
 @media screen and (max-width: 800px) {
@@ -69,4 +71,6 @@ hr { border: 0; border-top: 1px solid #e8e8e8; margin: 30px 0; }
 @media screen and (max-width: 600px) {
   .site-nav { float: none; clear: both; line-height: 1.5; padding-bottom: 10px; }
   .site-nav .page-link { margin: 0 20px 0 0; }
+  .cv-date { float: none; display: block; margin-left: 0; }
+  .cv-date + br { display: none; }
 }

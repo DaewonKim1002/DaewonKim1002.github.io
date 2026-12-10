@@ -1,7 +1,9 @@
 title: Daewon Kim
 # Home page bio. Each list item becomes one paragraph.
 bio:
-  - "Write a short introduction here (_config.yml → bio)."
+  - "I am an undergraduate in Economics and Computer Science at Sogang University, and an incoming integrated M.S./Ph.D. student at the Graduate School of AI, Seoul National University (Mar. 2027)."
+  - "My research interests are causal inference and sequential decision-making, with a current focus on permutation-based causal discovery and broader interests in causal bandits and causal reinforcement learning."
+  - "[<a href=\"/cv/\">CV</a>] [<a href=\"https://github.com/HansDavidKim\">GitHub</a>]"
 # Profile photo, e.g. /images/profile.jpg. Leave empty to hide it.
 avatar: /images/profile.png
 # Home "News" list, newest first. HTML such as <strong> is allowed.
@@ -10,6 +12,8 @@ news:
     text: "Admitted to the integrated M.S./Ph.D. program at the <strong>Graduate School of AI, Seoul National University</strong>."
 # Header nav links.
 nav:
+  - title: CV
+    url: /cv/
   - title: Posts
     url: /#posts
 
