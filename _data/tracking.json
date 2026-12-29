@@ -1,0 +1,8 @@
+[
+  { "id": "inference", "title": "Causal Inference", "query": "abs:\"causal inference\"" },
+  { "id": "discovery", "title": "Causal Discovery", "query": "abs:\"causal discovery\" OR abs:\"causal structure learning\"" },
+  { "id": "po", "title": "Potential Outcomes & Treatment Effects", "query": "abs:\"potential outcome\" OR abs:\"potential outcomes\" OR abs:\"treatment effect\" OR abs:\"treatment effects\"" },
+  { "id": "scm", "title": "SCM & Identification", "query": "abs:\"structural causal model\" OR abs:\"structural causal models\" OR abs:\"causal identification\" OR abs:\"do-calculus\"" },
+  { "id": "decision", "title": "Causal Bandits & Decision-Making", "query": "abs:\"causal bandit\" OR abs:\"causal bandits\" OR abs:\"causal decision making\" OR abs:\"causal reinforcement learning\"" },
+  { "id": "game", "title": "Causal Game Theory", "query": "abs:\"causal game\" OR abs:\"causal games\"" }
+]

@@ -1,0 +1,39 @@
+---
+layout: default
+title: Tracking
+noindex: true
+---
+<h1 class="post-title">Tracking</h1>
+<p class="post-meta">{% for t in site.data.tracking %}<a href="#{{ t.id }}">{{ t.title }}</a>{% unless forloop.last %} · {% endunless %}{% endfor %}</p>
+{% for t in site.data.tracking %}
+<h2 id="{{ t.id }}">{{ t.title }}</h2>
+<ul class="post-list" data-feed="{{ t.id }}"><li class="post-meta">불러오는 중…</li></ul>
+{% endfor %}
+<script>
+// Feeds are written daily by .github/workflows/tracking.yml.
+const FEEDS = 'https://raw.githubusercontent.com/DaewonKim1002/DaewonKim1002.github.io/tracking/';
+const el = (tag, text, cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
+
+function paper(entry) {
+  const get = (tag) => entry.querySelector(tag).textContent.replace(/\s+/g, ' ').trim();
+  const authors = [...entry.querySelectorAll('author > name')].map((n) => n.textContent.trim());
+  const link = el('a', get('title'));
+  link.href = 'https://arxiv.org/abs/' + get('id').split('/abs/')[1];
+  const abstract = el('details', '', 'post-meta');
+  abstract.append(el('summary', authors.slice(0, 3).join(', ') + (authors.length > 3 ? ' et al.' : '')), el('p', get('summary')));
+  const li = el('li', '');
+  li.append(el('span', `(${get('published').slice(0, 10)})`, 'post-date'), ' ', link, abstract);
+  return li;
+}
+
+document.querySelectorAll('[data-feed]').forEach(async (list) => {
+  try {
+    const res = await fetch(`${FEEDS}${list.dataset.feed}.xml`);
+    if (!res.ok) throw new Error(res.status);
+    const xml = new DOMParser().parseFromString(await res.text(), 'text/xml');
+    list.replaceChildren(...[...xml.querySelectorAll('entry')].map(paper));
+  } catch (e) {
+    list.replaceChildren(el('li', `피드를 불러오지 못했습니다. (${e.message})`, 'post-meta'));
+  }
+});
+</script>
