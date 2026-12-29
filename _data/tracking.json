@@ -11,7 +11,7 @@
   {
     "id": "discovery", "title": "Causal Discovery",
     "query": "abs:\"causal discovery\" OR abs:\"causal structure learning\"",
-    "keywords": ["permutation", "score-based", "causal order", "Markov equivalence", "faithfulness", "latent confound", "cyclic", "structure learning", "causal representation"],
+    "keywords": ["permutation", "score-based", "causal order", "Markov equivalence", "faithfulness", "latent confounder", "latent confounding", "cyclic", "structure learning", "causal representation"],
     "authors": ["Peter Spirtes", "Kun Zhang", "Joseph Ramsey", "Bryan Andrews", "Marcel Wienöbst", "Leonard Henckel", "Sebastian Weichwald", "Bernhard Schölkopf", "Jonas Peters", "Joris Mooij", "Caroline Uhler", "Marloes Maathuis", "Peter Bühlmann", "Sara Magliacane", "Dominik Janzing", "Biwei Huang"]
   },
   {
@@ -23,7 +23,7 @@
   {
     "id": "scm", "title": "SCM & Identification",
     "query": "abs:\"structural causal model\" OR abs:\"structural causal models\" OR abs:\"causal identification\" OR abs:\"do-calculus\"",
-    "keywords": ["do-calculus", "identifiability", "counterfactual identif", "causal identification", "transportab", "causal abstraction"],
+    "keywords": ["do-calculus", "identifiability", "counterfactual identification", "causal identification", "transportability", "causal abstraction"],
     "authors": ["Judea Pearl", "Elias Bareinboim", "Sanghack Lee", "Jin Tian", "Ilya Shpitser", "Thomas Richardson", "Robin Evans", "Emilija Perković", "Negar Kiyavash", "Murat Kocaoglu"]
   },
   {
@@ -35,7 +35,7 @@
   {
     "id": "game", "title": "Causal Game Theory",
     "query": "abs:\"causal game\" OR abs:\"causal games\"",
-    "keywords": ["causal game", "multi-agent influence", "game theor", "mechanism design"],
+    "keywords": ["causal game", "multi-agent influence", "game theory", "mechanism design"],
     "authors": ["Tom Everitt", "Lewis Hammond"]
   }
 ]

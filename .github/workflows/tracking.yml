@@ -1,5 +1,4 @@
-# Fetches the arXiv feeds listed in _data/tracking.json for /tracking/ and mails the new notable ones.
-# A manual run mails the whole current list. Secrets: MAIL_USER (Gmail address), MAIL_PASSWORD (its app password).
+# Fetches the arXiv feeds listed in _data/tracking.json for /tracking/ and picks the notable papers.
 # They go to the `tracking` branch, not main, so the editor's `git push` never conflicts with a bot commit.
 name: Tracking
 on:
@@ -33,17 +32,8 @@ jobs:
             grep -q '<entry>' "$file" # an empty feed fails the run, so the previous data stays up
             sleep 3 # arXiv asks for at most one request every 3 seconds
           done
-      # Before the branch is replaced, so papers from a failed mail are sent by the next run.
-      - name: Pick notable papers and mail the new ones
-        env:
-          MAIL_USER: ${{ secrets.MAIL_USER }}
-          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
-        run: |
-          mkdir "$RUNNER_TEMP/old"
-          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] && git fetch -q --depth 1 origin tracking; then
-            git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/old"
-          fi
-          python3 .github/tracking_mail.py "$RUNNER_TEMP/feeds" "$RUNNER_TEMP/old"
+      - name: Pick notable papers
+        run: python3 .github/tracking_picks.py "$RUNNER_TEMP/feeds"
       - name: Replace the tracking branch
         env:
           TOKEN: ${{ github.token }}

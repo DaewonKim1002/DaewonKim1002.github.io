@@ -5,13 +5,16 @@ noindex: true
 ---
 <h1 class="post-title">Tracking</h1>
 <p class="post-meta">{% for t in site.data.tracking %}<a href="#{{ t.id }}">{{ t.title }}</a>{% unless forloop.last %} · {% endunless %}{% endfor %}</p>
-<p><label><input type="checkbox" id="all"> 주목할 논문 외에도 모두 보기</label></p>
+<p><label><input type="checkbox" id="all"> Show all papers</label></p>
 <style>
-  main:has(#all:not(:checked)) li.other, main:has(#all:checked) li.none { display: none; }
+  .day { margin-top: 20px; }
+  .day h4 { margin-bottom: 4px; font-weight: 700; }
+  main:has(#all:not(:checked)) li.other,
+  main:has(#all:not(:checked)) li.day:not(:has(.pick)), main:has(#all:checked) li.none { display: none; }
 </style>
 {% for t in site.data.tracking %}
 <h2 id="{{ t.id }}">{{ t.title }}</h2>
-<ul class="post-list" data-feed="{{ t.id }}"><li class="post-meta">불러오는 중…</li></ul>
+<ul class="post-list" data-feed="{{ t.id }}"><li class="post-meta">Loading…</li></ul>
 {% endfor %}
 <script>
 // Feeds and picks.json (arXiv id -> why it is notable) are written daily by .github/workflows/tracking.yml.
@@ -25,12 +28,12 @@ function paper(entry, picks) {
   const authors = [...entry.querySelectorAll('author > name')].map((n) => n.textContent.trim());
   const link = el('a', get('title'));
   const id = get('id').split('/abs/')[1];
-  const why = picks[id.replace(/v\d+$/, '')];
+  const why = picks[id];
   link.href = 'https://arxiv.org/abs/' + id;
   const abstract = el('details', '', 'post-meta');
   abstract.append(el('summary', authors.slice(0, 3).join(', ') + (authors.length > 3 ? ' et al.' : '')), el('p', get('summary')));
   const li = el('li', '', why ? 'pick' : 'other');
-  li.append(el('span', `(${get('published').slice(0, 10)})`, 'post-date'), ' ', link, abstract);
+  li.append(link, abstract);
   if (why) link.after(el('span', ` ★ ${why.join(', ')}`, 'post-meta'));
   return li;
 }
@@ -41,10 +44,22 @@ document.querySelectorAll('[data-feed]').forEach(async (list) => {
     if (!res.ok) throw new Error(res.status);
     const xml = new DOMParser().parseFromString(await res.text(), 'text/xml');
     const why = await picks;
-    list.replaceChildren(...[...xml.querySelectorAll('entry')].map((entry) => paper(entry, why)));
-    if (!list.querySelector('.pick')) list.append(el('li', '최근 주목할 논문이 없습니다.', 'post-meta none'));
+    list.replaceChildren();
+    let date, day;
+    for (const entry of xml.querySelectorAll('entry')) { // newest first
+      const published = entry.querySelector('published').textContent.slice(0, 10);
+      if (published !== date) {
+        date = published;
+        day = el('ul', '');
+        const group = el('li', '', 'day');
+        group.append(el('h4', date), day);
+        list.append(group);
+      }
+      day.append(paper(entry, why));
+    }
+    if (!list.querySelector('.pick')) list.append(el('li', 'No recent picks.', 'post-meta none'));
   } catch (e) {
-    list.replaceChildren(el('li', `피드를 불러오지 못했습니다. (${e.message})`, 'post-meta'));
+    list.replaceChildren(el('li', `Failed to load the feed. (${e.message})`, 'post-meta'));
   }
 });
 </script>
