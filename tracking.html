@@ -37,6 +37,7 @@ const VENUES = { {% for t in venues %}{{ t.id | jsonify }}: {{ t.title | jsonify
 const filters = document.getElementById('filters');
 const status = document.getElementById('status');
 const list = document.getElementById('papers');
+const YEARS = Array.from({ length: 8 }, (_, i) => String(new Date().getFullYear() - i)); // older papers go under "Earlier"
 const el = (tag, text, cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
 
 async function load(file) {
@@ -60,7 +61,7 @@ function render({ entry, id, date, feeds }, pick = { author: [], keyword: [] }) 
   const abstract = el('details', '', 'post-meta');
   abstract.append(el('summary', authors.slice(0, 3).join(', ') + (authors.length > 3 ? ' et al.' : '')), el('p', get('summary')));
   const li = el('li', '');
-  li.dataset.tags = [date.slice(0, 4), ...topics, ...venues, ...['author', 'keyword'].filter((k) => pick[k].length)].join(' ');
+  li.dataset.tags = [YEARS.find((y) => date.startsWith(y)) || 'Earlier', ...topics, ...venues, ...['author', 'keyword'].filter((k) => pick[k].length)].join(' ');
   li.append(link, el('span', ` ${notes.join(' · ')}`, 'post-meta'), abstract);
   return li;
 }
@@ -104,7 +105,7 @@ async function main() {
     }
     day.lastChild.append(render(paper, pickOf[paper.id]));
   }
-  for (const year of new Set([...papers.values()].map((p) => p.date.slice(0, 4)).sort().reverse())) {
+  for (const year of [...YEARS, 'Earlier']) {
     const label = el('label', ` ${year}`);
     label.prepend(Object.assign(el('input', ''), { type: 'checkbox', value: year }));
     document.getElementById('years').append(label, ' ');
