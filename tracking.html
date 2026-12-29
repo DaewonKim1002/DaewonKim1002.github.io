@@ -21,6 +21,7 @@ noindex: true
   <fieldset><legend>Conference</legend><div>
     {% for t in venues %}<label><input type="checkbox" value="{{ t.id }}"> {{ t.title }}</label>{% endfor %}
   </div></fieldset>
+  <fieldset><legend>Year</legend><div id="years"></div></fieldset>
   <fieldset><legend>Highlight</legend><div>
     <label><input type="checkbox" value="author"> ★ Key author</label>
     <label><input type="checkbox" value="keyword"> ★ Keyword</label>
@@ -44,7 +45,7 @@ async function load(file) {
   return res.text();
 }
 
-function render({ entry, id, feeds }, pick = { author: [], keyword: [] }) {
+function render({ entry, id, date, feeds }, pick = { author: [], keyword: [] }) {
   const get = (tag) => entry.querySelector(tag).textContent.replace(/\s+/g, ' ').trim();
   const authors = [...entry.querySelectorAll('author > name')].map((n) => n.textContent.trim());
   const link = el('a', get('title'));
@@ -59,7 +60,7 @@ function render({ entry, id, feeds }, pick = { author: [], keyword: [] }) {
   const abstract = el('details', '', 'post-meta');
   abstract.append(el('summary', authors.slice(0, 3).join(', ') + (authors.length > 3 ? ' et al.' : '')), el('p', get('summary')));
   const li = el('li', '');
-  li.dataset.tags = [...topics, ...venues, ...['author', 'keyword'].filter((k) => pick[k].length)].join(' ');
+  li.dataset.tags = [date.slice(0, 4), ...topics, ...venues, ...['author', 'keyword'].filter((k) => pick[k].length)].join(' ');
   li.append(link, el('span', ` ${notes.join(' · ')}`, 'post-meta'), abstract);
   return li;
 }
@@ -102,6 +103,11 @@ async function main() {
       list.append(day);
     }
     day.lastChild.append(render(paper, pickOf[paper.id]));
+  }
+  for (const year of new Set([...papers.values()].map((p) => p.date.slice(0, 4)).sort().reverse())) {
+    const label = el('label', ` ${year}`);
+    label.prepend(Object.assign(el('input', ''), { type: 'checkbox', value: year }));
+    document.getElementById('years').append(label, ' ');
   }
   filters.addEventListener('change', filter);
   filter(); // browsers may restore ticked boxes on reload
