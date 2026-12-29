@@ -1,4 +1,4 @@
-# Fetches the arXiv feeds listed in _data/tracking.json for /tracking/ and mails the new papers.
+# Fetches the arXiv feeds listed in _data/tracking.json for /tracking/ and mails the new notable ones.
 # A manual run mails the whole current list. Secrets: MAIL_USER (Gmail address), MAIL_PASSWORD (its app password).
 # They go to the `tracking` branch, not main, so the editor's `git push` never conflicts with a bot commit.
 name: Tracking
@@ -22,7 +22,10 @@ jobs:
         shell: bash
         run: |
           mkdir "$RUNNER_TEMP/feeds"
-          jq -r '.[] | [.id, .query] | @tsv' _data/tracking.json | while IFS=$'\t' read -r id query; do
+          # The topic without a query is the feed of every author listed under the other topics.
+          jq -r '([.[].authors // [] | .[] | "au:\"\(.)\""] | join(" OR ")) as $au
+            | .[] | [.id, .query // "(\($au)) AND (abs:causal OR abs:counterfactual OR abs:\"treatment effect\" OR abs:\"treatment effects\")"]
+            | @tsv' _data/tracking.json | while IFS=$'\t' read -r id query; do
             file="$RUNNER_TEMP/feeds/$id.xml"
             curl -sSfG --retry 5 --retry-delay 30 --max-time 60 -o "$file" https://export.arxiv.org/api/query \
               --data-urlencode "search_query=$query" \
@@ -31,7 +34,7 @@ jobs:
             sleep 3 # arXiv asks for at most one request every 3 seconds
           done
       # Before the branch is replaced, so papers from a failed mail are sent by the next run.
-      - name: Mail new papers
+      - name: Pick notable papers and mail the new ones
         env:
           MAIL_USER: ${{ secrets.MAIL_USER }}
           MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
