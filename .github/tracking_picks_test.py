@@ -16,5 +16,8 @@ entries = "".join(
 with tempfile.TemporaryDirectory() as feeds:
     for topic in TOPICS:
         (Path(feeds) / f"{topic['id']}.xml").write_text(f'<feed xmlns="http://www.w3.org/2005/Atom">{entries}</feed>')
-    assert picks(feeds) == {"2601.00001v2": [KEYWORDS[0]], "2601.00002v1": [PAPERS[1][2]]}
+    assert picks(feeds) == {
+        "2601.00001v2": {"author": [], "keyword": [KEYWORDS[0]]},
+        "2601.00002v1": {"author": [PAPERS[1][2]], "keyword": []},
+    }
 print("ok")

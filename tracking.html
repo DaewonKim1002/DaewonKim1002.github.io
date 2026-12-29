@@ -3,63 +3,108 @@ layout: default
 title: Tracking
 noindex: true
 ---
-<h1 class="post-title">Tracking</h1>
-<p class="post-meta">{% for t in site.data.tracking %}<a href="#{{ t.id }}">{{ t.title }}</a>{% unless forloop.last %} · {% endunless %}{% endfor %}</p>
-<p><label><input type="checkbox" id="all"> Show all papers</label></p>
 <style>
-  .day { margin-top: 20px; }
-  .day h4 { margin-bottom: 4px; font-weight: 700; }
-  main:has(#all:not(:checked)) li.other,
-  main:has(#all:not(:checked)) li.day:not(:has(.pick)), main:has(#all:checked) li.none { display: none; }
+  #filters fieldset { border: 0; margin: 0 0 8px; padding: 0; }
+  #filters legend { float: left; width: 110px; font-weight: 700; }
+  #filters div { margin-left: 110px; }
+  #filters label { display: inline-block; margin-right: 16px; }
+  .day h4 { margin: 20px 0 4px; font-weight: 700; }
+  @media screen and (max-width: 600px) { #filters legend { float: none; } #filters div { margin-left: 0; } }
 </style>
-{% for t in site.data.tracking %}
-<h2 id="{{ t.id }}">{{ t.title }}</h2>
-<ul class="post-list" data-feed="{{ t.id }}"><li class="post-meta">Loading…</li></ul>
-{% endfor %}
+{% assign topics = site.data.tracking | where_exp: "t", "t.query" %}
+{% assign venues = site.data.tracking | where_exp: "t", "t.venue" %}
+<h1 class="post-title">Tracking</h1>
+<form id="filters">
+  <fieldset><legend>Topic</legend><div>
+    {% for t in topics %}<label><input type="checkbox" value="{{ t.id }}"> {{ t.title }}</label>{% endfor %}
+  </div></fieldset>
+  <fieldset><legend>Conference</legend><div>
+    {% for t in venues %}<label><input type="checkbox" value="{{ t.id }}"> {{ t.title }}</label>{% endfor %}
+  </div></fieldset>
+  <fieldset><legend>Highlight</legend><div>
+    <label><input type="checkbox" value="author"> ★ Key author</label>
+    <label><input type="checkbox" value="keyword"> ★ Keyword</label>
+  </div></fieldset>
+</form>
+<p id="status" class="post-meta" role="status">Loading…</p>
+<div id="papers"></div>
 <script>
-// Feeds and picks.json (arXiv id -> why it is notable) are written daily by .github/workflows/tracking.yml.
+// Feeds and picks.json (arXiv id -> its key authors and keywords) are written daily by .github/workflows/tracking.yml.
 const FEEDS = 'https://raw.githubusercontent.com/DaewonKim1002/DaewonKim1002.github.io/tracking/';
+const TOPICS = { {% for t in topics %}{{ t.id | jsonify }}: {{ t.query | jsonify }}, {% endfor %} };
+const VENUES = { {% for t in venues %}{{ t.id | jsonify }}: {{ t.title | jsonify }}, {% endfor %} };
+const filters = document.getElementById('filters');
+const status = document.getElementById('status');
+const list = document.getElementById('papers');
 const el = (tag, text, cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
 
-const picks = fetch(`${FEEDS}picks.json`).then((res) => res.json());
+async function load(file) {
+  const res = await fetch(FEEDS + file);
+  if (!res.ok) throw new Error(`${file}: ${res.status}`);
+  return res.text();
+}
 
-function paper(entry, picks) {
+function render({ entry, id, feeds }, pick = { author: [], keyword: [] }) {
   const get = (tag) => entry.querySelector(tag).textContent.replace(/\s+/g, ' ').trim();
   const authors = [...entry.querySelectorAll('author > name')].map((n) => n.textContent.trim());
   const link = el('a', get('title'));
-  const id = get('id').split('/abs/')[1];
-  const why = picks[id];
   link.href = 'https://arxiv.org/abs/' + id;
+  // A feed holds only the latest papers of a topic, so older ones are matched by the phrases of its query.
+  const summary = get('summary').toLowerCase();
+  const topics = Object.keys(TOPICS)
+    .filter((t) => feeds.includes(t) || [...TOPICS[t].matchAll(/"(.+?)"/g)].some(([, phrase]) => summary.includes(phrase)));
+  const venues = feeds.filter((f) => VENUES[f]);
+  const why = [...pick.author, ...pick.keyword];
+  const notes = [...venues.map((v) => VENUES[v]), ...(why.length ? [`★ ${why.join(', ')}`] : [])];
   const abstract = el('details', '', 'post-meta');
   abstract.append(el('summary', authors.slice(0, 3).join(', ') + (authors.length > 3 ? ' et al.' : '')), el('p', get('summary')));
-  const li = el('li', '', why ? 'pick' : 'other');
-  li.append(link, abstract);
-  if (why) link.after(el('span', ` ★ ${why.join(', ')}`, 'post-meta'));
+  const li = el('li', '');
+  li.dataset.tags = [...topics, ...venues, ...['author', 'keyword'].filter((k) => pick[k].length)].join(' ');
+  li.append(link, el('span', ` ${notes.join(' · ')}`, 'post-meta'), abstract);
   return li;
 }
 
-document.querySelectorAll('[data-feed]').forEach(async (list) => {
-  try {
-    const res = await fetch(`${FEEDS}${list.dataset.feed}.xml`);
-    if (!res.ok) throw new Error(res.status);
-    const xml = new DOMParser().parseFromString(await res.text(), 'text/xml');
-    const why = await picks;
-    list.replaceChildren();
-    let date, day;
-    for (const entry of xml.querySelectorAll('entry')) { // newest first
-      const published = entry.querySelector('published').textContent.slice(0, 10);
-      if (published !== date) {
-        date = published;
-        day = el('ul', '');
-        const group = el('li', '', 'day');
-        group.append(el('h4', date), day);
-        list.append(group);
-      }
-      day.append(paper(entry, why));
-    }
-    if (!list.querySelector('.pick')) list.append(el('li', 'No recent picks.', 'post-meta none'));
-  } catch (e) {
-    list.replaceChildren(el('li', `Failed to load the feed. (${e.message})`, 'post-meta'));
+// Checkboxes in one row widen the result (or); rows narrow each other (and). An empty row does not filter.
+function filter() {
+  const rows = [...filters.querySelectorAll('fieldset')]
+    .map((row) => [...row.querySelectorAll(':checked')].map((box) => box.value)).filter((row) => row.length);
+  let shown = 0;
+  for (const day of list.children) {
+    const items = [...day.querySelectorAll('[data-tags]')];
+    for (const li of items) li.hidden = !rows.every((row) => row.some((v) => li.dataset.tags.split(' ').includes(v)));
+    const visible = items.filter((li) => !li.hidden).length;
+    day.hidden = !visible;
+    shown += visible;
   }
-});
+  status.textContent = `${shown} papers`;
+}
+
+async function main() {
+  const ids = {{ site.data.tracking | map: "id" | jsonify }};
+  const [picks, ...feeds] = await Promise.all([load('picks.json'), ...ids.map((id) => load(`${id}.xml`))]);
+  const pickOf = JSON.parse(picks);
+  const papers = new Map(); // a paper in several feeds is listed once
+  feeds.forEach((xml, i) => {
+    for (const entry of new DOMParser().parseFromString(xml, 'text/xml').querySelectorAll('entry')) {
+      const id = entry.querySelector('id').textContent.split('/abs/')[1];
+      const date = entry.querySelector('published').textContent;
+      if (!papers.has(id)) papers.set(id, { entry, id, date, feeds: [] });
+      papers.get(id).feeds.push(ids[i]);
+    }
+  });
+  let day;
+  for (const paper of [...papers.values()].sort((a, b) => b.date.localeCompare(a.date))) {
+    const date = paper.date.slice(0, 10);
+    if (day?.dataset.date !== date) {
+      day = el('section', '', 'day');
+      day.dataset.date = date;
+      day.append(el('h4', date), el('ul', '', 'post-list'));
+      list.append(day);
+    }
+    day.lastChild.append(render(paper, pickOf[paper.id]));
+  }
+  filters.addEventListener('change', filter);
+  filter(); // browsers may restore ticked boxes on reload
+}
+main().catch((e) => { status.textContent = `Failed to load the feeds. (${e.message})`; });
 </script>

@@ -1,6 +1,6 @@
-"""Writes FEEDS_DIR/picks.json (arXiv id -> why it is notable) for /tracking/. Usage: tracking_picks.py FEEDS_DIR
+"""Writes FEEDS_DIR/picks.json (arXiv id -> its key authors and keywords) for /tracking/. Usage: tracking_picks.py FEEDS_DIR
 
-Notable: a keyword from _data/tracking.json is in the title, or an author listed there wrote it.
+Both lists are in _data/tracking.json. Keywords are looked up in the title only.
 """
 import json
 import re
@@ -25,9 +25,10 @@ def picks(feeds_dir):
         for entry in ET.parse(Path(feeds_dir) / f"{topic['id']}.xml").iter(f"{ATOM}entry"):
             title = " ".join(entry.findtext(f"{ATOM}title").split()).lower()
             names = [a.findtext(f"{ATOM}name") for a in entry.iter(f"{ATOM}author")]
-            why = [n for n in names if plain_name(n) in AUTHORS] + [k for k in KEYWORDS if k.lower() in title]
-            if why:
-                found[entry.findtext(f"{ATOM}id").split("/abs/")[1]] = why
+            authors = [n for n in names if plain_name(n) in AUTHORS]
+            keywords = [k for k in KEYWORDS if k.lower() in title]
+            if authors or keywords:
+                found[entry.findtext(f"{ATOM}id").split("/abs/")[1]] = {"author": authors, "keyword": keywords}
     return found
 
 

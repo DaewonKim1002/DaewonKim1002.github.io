@@ -37,5 +37,13 @@
     "query": "abs:\"causal game\" OR abs:\"causal games\"",
     "keywords": ["causal game", "multi-agent influence", "game theory", "mechanism design"],
     "authors": ["Tom Everitt", "Lewis Hammond"]
-  }
+  },
+  { "id": "neurips", "title": "NeurIPS", "venue": "NeurIPS" },
+  { "id": "icml", "title": "ICML", "venue": "ICML" },
+  { "id": "iclr", "title": "ICLR", "venue": "ICLR" },
+  { "id": "aistats", "title": "AISTATS", "venue": "AISTATS" },
+  { "id": "uai", "title": "UAI", "venue": "UAI" },
+  { "id": "aaai", "title": "AAAI", "venue": "AAAI" },
+  { "id": "ijcai", "title": "IJCAI", "venue": "IJCAI" },
+  { "id": "clear", "title": "CLeaR", "venue": "Causal Learning and Reasoning" }
 ]

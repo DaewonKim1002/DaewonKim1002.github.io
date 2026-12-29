@@ -21,14 +21,19 @@ jobs:
         shell: bash
         run: |
           mkdir "$RUNNER_TEMP/feeds"
-          # The topic without a query is the feed of every author listed under the other topics.
+          # A topic has a query, or a venue: papers on any topic whose arXiv comment or journal reference names it.
+          # The one with neither is the feed of every author listed under the topics.
+          # Venues sort by update, because authors add "Accepted at ..." to a paper that is already on arXiv.
           jq -r '([.[].authors // [] | .[] | "au:\"\(.)\""] | join(" OR ")) as $au
-            | .[] | [.id, .query // "(\($au)) AND (abs:causal OR abs:counterfactual OR abs:\"treatment effect\" OR abs:\"treatment effects\")"]
-            | @tsv' _data/tracking.json | while IFS=$'\t' read -r id query; do
+            | ([.[].query // empty] | join(" OR ")) as $topics
+            | .[] | if .query then [.id, "submittedDate", .query]
+              elif .venue then [.id, "lastUpdatedDate", "(co:\"\(.venue)\" OR jr:\"\(.venue)\") AND (\($topics)) ANDNOT co:workshop ANDNOT jr:workshop ANDNOT co:submitted"]
+              else [.id, "submittedDate", "(\($au)) AND (abs:causal OR abs:counterfactual OR abs:\"treatment effect\" OR abs:\"treatment effects\")"] end
+            | @tsv' _data/tracking.json | while IFS=$'\t' read -r id sort query; do
             file="$RUNNER_TEMP/feeds/$id.xml"
             curl -sSfG --retry 5 --retry-delay 30 --max-time 60 -o "$file" https://export.arxiv.org/api/query \
               --data-urlencode "search_query=$query" \
-              -d sortBy=submittedDate -d sortOrder=descending -d max_results=30
+              -d "sortBy=$sort" -d sortOrder=descending -d max_results=30
             grep -q '<entry>' "$file" # an empty feed fails the run, so the previous data stays up
             sleep 3 # arXiv asks for at most one request every 3 seconds
           done
