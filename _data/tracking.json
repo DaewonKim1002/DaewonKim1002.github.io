@@ -1,49 +1,46 @@
 [
   {
-    "id": "authors", "title": "Key Authors"
-  },
-  {
     "id": "inference", "title": "Causal Inference",
-    "query": "abs:\"causal inference\"",
+    "phrases": ["causal inference"],
     "keywords": ["doubly robust", "double machine learning", "debiased machine learning", "semiparametric", "instrumental variable", "partial identification", "sensitivity analysis", "proximal causal"],
     "authors": ["Victor Chernozhukov", "Edward Kennedy", "Eric Tchetgen Tchetgen", "James Robins", "Andrea Rotnitzky", "Mark van der Laan", "Vasilis Syrgkanis"]
   },
   {
     "id": "discovery", "title": "Causal Discovery",
-    "query": "abs:\"causal discovery\" OR abs:\"causal structure learning\"",
+    "phrases": ["causal discovery", "causal structure learning"],
     "keywords": ["permutation", "score-based", "causal order", "Markov equivalence", "faithfulness", "latent confounder", "latent confounding", "cyclic", "structure learning", "causal representation"],
     "authors": ["Peter Spirtes", "Kun Zhang", "Joseph Ramsey", "Bryan Andrews", "Marcel Wienöbst", "Leonard Henckel", "Sebastian Weichwald", "Bernhard Schölkopf", "Jonas Peters", "Joris Mooij", "Caroline Uhler", "Marloes Maathuis", "Peter Bühlmann", "Sara Magliacane", "Dominik Janzing", "Biwei Huang"]
   },
   {
     "id": "po", "title": "Potential Outcomes & Treatment Effects",
-    "query": "abs:\"potential outcome\" OR abs:\"potential outcomes\" OR abs:\"treatment effect\" OR abs:\"treatment effects\"",
+    "phrases": ["potential outcome", "treatment effect"],
     "keywords": ["heterogeneous treatment effect", "interference", "difference-in-differences", "synthetic control", "regression discontinuity", "experimental design"],
     "authors": ["Guido Imbens", "Susan Athey", "Stefan Wager", "Peng Ding", "Avi Feller", "Kosuke Imai", "Nathan Kallus"]
   },
   {
     "id": "scm", "title": "SCM & Identification",
-    "query": "abs:\"structural causal model\" OR abs:\"structural causal models\" OR abs:\"causal identification\" OR abs:\"do-calculus\"",
+    "phrases": ["structural causal model", "causal identification", "do-calculus"],
     "keywords": ["do-calculus", "identifiability", "counterfactual identification", "causal identification", "transportability", "causal abstraction"],
     "authors": ["Judea Pearl", "Elias Bareinboim", "Sanghack Lee", "Jin Tian", "Ilya Shpitser", "Thomas Richardson", "Robin Evans", "Emilija Perković", "Negar Kiyavash", "Murat Kocaoglu"]
   },
   {
     "id": "decision", "title": "Causal Bandits & Decision-Making",
-    "query": "abs:\"causal bandit\" OR abs:\"causal bandits\" OR abs:\"causal decision making\" OR abs:\"causal reinforcement learning\"",
+    "phrases": ["causal bandit", "causal decision making", "causal reinforcement learning"],
     "keywords": ["causal bandit", "causal decision", "causal reinforcement learning", "off-policy"],
     "authors": ["Junzhe Zhang"]
   },
   {
     "id": "game", "title": "Causal Game Theory",
-    "query": "abs:\"causal game\" OR abs:\"causal games\"",
+    "phrases": ["causal game"],
     "keywords": ["causal game", "multi-agent influence", "game theory", "mechanism design"],
     "authors": ["Tom Everitt", "Lewis Hammond"]
   },
-  { "id": "neurips", "title": "NeurIPS", "venue": "NeurIPS" },
-  { "id": "icml", "title": "ICML", "venue": "ICML" },
-  { "id": "iclr", "title": "ICLR", "venue": "ICLR" },
-  { "id": "aistats", "title": "AISTATS", "venue": "AISTATS" },
-  { "id": "uai", "title": "UAI", "venue": "UAI" },
+  { "id": "neurips", "title": "NeurIPS", "venue": "NeurIPS|NIPS|Neural Information Processing Systems" },
+  { "id": "icml", "title": "ICML", "venue": "ICML|International Conference on Machine Learning" },
+  { "id": "iclr", "title": "ICLR", "venue": "ICLR|International Conference on Learning Representations" },
+  { "id": "aistats", "title": "AISTATS", "venue": "AISTATS|Artificial Intelligence and Statistics" },
+  { "id": "uai", "title": "UAI", "venue": "UAI|Uncertainty in Artificial Intelligence" },
   { "id": "aaai", "title": "AAAI", "venue": "AAAI" },
-  { "id": "ijcai", "title": "IJCAI", "venue": "IJCAI" },
+  { "id": "ijcai", "title": "IJCAI", "venue": "IJCAI|International Joint Conference on Artificial Intelligence" },
   { "id": "clear", "title": "CLeaR", "venue": "Causal Learning and Reasoning" }
 ]

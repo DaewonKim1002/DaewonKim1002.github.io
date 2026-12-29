@@ -11,7 +11,7 @@ noindex: true
   .day h4 { margin: 20px 0 4px; font-weight: 700; }
   @media screen and (max-width: 600px) { #filters legend { float: none; } #filters div { margin-left: 0; } }
 </style>
-{% assign topics = site.data.tracking | where_exp: "t", "t.query" %}
+{% assign topics = site.data.tracking | where_exp: "t", "t.phrases" %}
 {% assign venues = site.data.tracking | where_exp: "t", "t.venue" %}
 <h1 class="post-title">Tracking</h1>
 <form id="filters">
@@ -29,89 +29,82 @@ noindex: true
 </form>
 <p id="status" class="post-meta" role="status">Loading…</p>
 <div id="papers"></div>
+<button id="more" type="button" hidden>Show more</button>
 <script>
-// Feeds and picks.json (arXiv id -> its key authors and keywords) are written daily by .github/workflows/tracking.yml.
-const FEEDS = 'https://raw.githubusercontent.com/DaewonKim1002/DaewonKim1002.github.io/tracking/';
-const TOPICS = { {% for t in topics %}{{ t.id | jsonify }}: {{ t.query | jsonify }}, {% endfor %} };
+// papers.json and abstracts/ are written daily by .github/workflows/tracking.yml.
+const DATA = 'https://raw.githubusercontent.com/DaewonKim1002/DaewonKim1002.github.io/tracking/';
 const VENUES = { {% for t in venues %}{{ t.id | jsonify }}: {{ t.title | jsonify }}, {% endfor %} };
+const FIRST_YEAR = 2016; // older papers go under "Earlier"
+const STEP = 200;
 const filters = document.getElementById('filters');
 const status = document.getElementById('status');
 const list = document.getElementById('papers');
-const YEARS = Array.from({ length: 8 }, (_, i) => String(new Date().getFullYear() - i)); // older papers go under "Earlier"
+const more = document.getElementById('more');
 const el = (tag, text, cls = '') => Object.assign(document.createElement(tag), { textContent: text, className: cls });
+let papers = [], matches = [], shown = 0;
 
 async function load(file) {
-  const res = await fetch(FEEDS + file);
+  const res = await fetch(DATA + file);
   if (!res.ok) throw new Error(`${file}: ${res.status}`);
-  return res.text();
+  return res.json();
 }
 
-function render({ entry, id, date, feeds }, pick = { author: [], keyword: [] }) {
-  const get = (tag) => entry.querySelector(tag).textContent.replace(/\s+/g, ' ').trim();
-  const authors = [...entry.querySelectorAll('author > name')].map((n) => n.textContent.trim());
-  const link = el('a', get('title'));
+function render({ id, date, title, authors, tags, why }) {
+  const link = el('a', title);
   link.href = 'https://arxiv.org/abs/' + id;
-  // A feed holds only the latest papers of a topic, so older ones are matched by the phrases of its query.
-  const summary = get('summary').toLowerCase();
-  const topics = Object.keys(TOPICS)
-    .filter((t) => feeds.includes(t) || [...TOPICS[t].matchAll(/"(.+?)"/g)].some(([, phrase]) => summary.includes(phrase)));
-  const venues = feeds.filter((f) => VENUES[f]);
-  const why = [...pick.author, ...pick.keyword];
-  const notes = [...venues.map((v) => VENUES[v]), ...(why.length ? [`★ ${why.join(', ')}`] : [])];
-  const abstract = el('details', '', 'post-meta');
-  abstract.append(el('summary', authors.slice(0, 3).join(', ') + (authors.length > 3 ? ' et al.' : '')), el('p', get('summary')));
+  const notes = [...tags.filter((t) => VENUES[t]).map((t) => VENUES[t]), ...(why.length ? [`★ ${why.join(', ')}`] : [])];
+  const details = el('details', '', 'post-meta');
+  const abstract = el('p', 'Loading…');
+  details.append(el('summary', authors), abstract);
+  details.addEventListener('toggle', async () => {
+    try {
+      abstract.textContent = (await load(`abstracts/${date.slice(0, 7)}.json`))[id];
+    } catch (e) {
+      abstract.textContent = `Failed to load the abstract. (${e.message})`;
+    }
+  }, { once: true });
   const li = el('li', '');
-  li.dataset.tags = [YEARS.find((y) => date.startsWith(y)) || 'Earlier', ...topics, ...venues, ...['author', 'keyword'].filter((k) => pick[k].length)].join(' ');
-  li.append(link, el('span', ` ${notes.join(' · ')}`, 'post-meta'), abstract);
+  li.append(link, el('span', ` ${notes.join(' · ')}`, 'post-meta'), details);
   return li;
+}
+
+function showMore() {
+  for (const paper of matches.slice(shown, shown + STEP)) {
+    let day = list.lastElementChild;
+    if (day?.dataset.date !== paper.date) {
+      day = el('section', '', 'day');
+      day.dataset.date = paper.date;
+      day.append(el('h4', paper.date), el('ul', '', 'post-list'));
+      list.append(day);
+    }
+    day.lastChild.append(render(paper));
+  }
+  shown = Math.min(shown + STEP, matches.length);
+  more.hidden = shown === matches.length;
 }
 
 // Checkboxes in one row widen the result (or); rows narrow each other (and). An empty row does not filter.
 function filter() {
   const rows = [...filters.querySelectorAll('fieldset')]
     .map((row) => [...row.querySelectorAll(':checked')].map((box) => box.value)).filter((row) => row.length);
-  let shown = 0;
-  for (const day of list.children) {
-    const items = [...day.querySelectorAll('[data-tags]')];
-    for (const li of items) li.hidden = !rows.every((row) => row.some((v) => li.dataset.tags.split(' ').includes(v)));
-    const visible = items.filter((li) => !li.hidden).length;
-    day.hidden = !visible;
-    shown += visible;
-  }
-  status.textContent = `${shown} papers`;
+  matches = papers.filter(({ year, tags }) => rows.every((row) => row.some((v) => v === year || tags.includes(v))));
+  status.textContent = `${matches.length.toLocaleString('en')} papers`;
+  list.replaceChildren();
+  shown = 0;
+  showMore();
 }
 
-async function main() {
-  const ids = {{ site.data.tracking | map: "id" | jsonify }};
-  const [picks, ...feeds] = await Promise.all([load('picks.json'), ...ids.map((id) => load(`${id}.xml`))]);
-  const pickOf = JSON.parse(picks);
-  const papers = new Map(); // a paper in several feeds is listed once
-  feeds.forEach((xml, i) => {
-    for (const entry of new DOMParser().parseFromString(xml, 'text/xml').querySelectorAll('entry')) {
-      const id = entry.querySelector('id').textContent.split('/abs/')[1];
-      const date = entry.querySelector('published').textContent;
-      if (!papers.has(id)) papers.set(id, { entry, id, date, feeds: [] });
-      papers.get(id).feeds.push(ids[i]);
-    }
-  });
-  let day;
-  for (const paper of [...papers.values()].sort((a, b) => b.date.localeCompare(a.date))) {
-    const date = paper.date.slice(0, 10);
-    if (day?.dataset.date !== date) {
-      day = el('section', '', 'day');
-      day.dataset.date = date;
-      day.append(el('h4', date), el('ul', '', 'post-list'));
-      list.append(day);
-    }
-    day.lastChild.append(render(paper, pickOf[paper.id]));
-  }
-  for (const year of [...YEARS, 'Earlier']) {
-    const label = el('label', ` ${year}`);
-    label.prepend(Object.assign(el('input', ''), { type: 'checkbox', value: year }));
-    document.getElementById('years').append(label, ' ');
-  }
+const years = ['Earlier'];
+for (let y = FIRST_YEAR; y <= new Date().getFullYear(); y++) years.unshift(String(y));
+for (const year of years) {
+  const label = el('label', ` ${year}`);
+  label.prepend(Object.assign(el('input', ''), { type: 'checkbox', value: year }));
+  document.getElementById('years').append(label, ' ');
+}
+more.addEventListener('click', showMore);
+load('papers.json').then((data) => {
+  papers = data.map((p) => ({ ...p, year: years.find((y) => p.date.startsWith(y)) || 'Earlier' }));
   filters.addEventListener('change', filter);
   filter(); // browsers may restore ticked boxes on reload
-}
-main().catch((e) => { status.textContent = `Failed to load the feeds. (${e.message})`; });
+}).catch((e) => { status.textContent = `Failed to load the papers. (${e.message})`; });
 </script>
